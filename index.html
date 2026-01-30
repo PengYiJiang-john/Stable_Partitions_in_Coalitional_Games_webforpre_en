@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stable Partitions in Coalitional Games: Theory, Simulation & Proofs</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- KaTeX for Academic Math Rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="initMathRender()"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;700&family=Noto+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans', sans-serif;
+            background-color: #F8FAFC; /* Slate 50 */
+            color: #334155; /* Slate 700 */
+        }
+        h1, h2, h3, h4, .serif {
+            font-family: 'Noto Serif', serif;
+        }
+        .section-card {
+            background-color: #FFFFFF;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border: 1px solid #E2E8F0;
+            overflow: hidden;
+        }
+        .nav-item.active {
+            border-bottom: 2px solid #0F172A;
+            color: #0F172A;
+            font-weight: 700;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 400px; 
+            margin: 0 auto;
+        }
+        .formula-box {
+            background-color: #F1F5F9;
+            border-left: 4px solid #64748B;
+            padding: 1.25rem;
+            margin: 1rem 0;
+            overflow-x: auto;
+            font-size: 0.95rem;
+        }
+        /* Proof Step Styling */
+        .proof-step {
+            border-left: 3px solid #CBD5E1;
+            padding-left: 1.25rem;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        .proof-step:hover, .proof-step.active {
+            border-left-color: #0F172A;
+            background-color: #F8FAFC;
+        }
+        .proof-step::before {
+            content: '';
+            position: absolute;
+            left: -8px;
+            top: 0;
+            width: 13px;
+            height: 13px;
+            background: #CBD5E1;
+            border-radius: 50%;
+        }
+        .proof-step.active::before {
+            background: #0F172A;
+        }
+        
+        /* Landscape Analogy Styles */
+        .landscape-container {
+            position: relative;
+            height: 250px;
+            width: 100%;
+            background: linear-gradient(to bottom, #eff6ff 0%, #f8fafc 100%);
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+        .peak {
+            position: absolute;
+            bottom: 0;
+            width: 0;
+            height: 0;
+            border-left: 60px solid transparent;
+            border-right: 60px solid transparent;
+            transition: all 0.5s ease;
+        }
+        .peak-main {
+            /* Global Optimum */
+            z-index: 2;
+            opacity: 0.9;
+        }
+        .peak-trap {
+            /* Local Optimum */
+            z-index: 1;
+            opacity: 0.8;
+        }
+        .climber {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background-color: #ef4444;
+            border-radius: 50%;
+            border: 2px solid white;
+            z-index: 10;
+            transition: all 1.5s cubic-bezier(0.25, 1, 0.5, 1);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            /* Center the climber on its coordinate */
+            transform: translateX(-50%); 
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex-shrink-0 flex items-center gap-3">
+                    <div class="w-10 h-10 bg-slate-800 text-white flex items-center justify-center font-bold serif text-xl rounded">SP</div>
+                    <div class="flex flex-col">
+                        <h1 class="text-lg font-bold text-slate-900 serif tracking-wide">Stable Partitions in Coalitional Games</h1>
+                        <span class="text-xs text-slate-500 uppercase tracking-wider">Theory, Algorithms & Proofs</span>
+                    </div>
+                </div>
+                <nav class="hidden md:flex space-x-1">
+                    <button onclick="switchTab('scenario')" id="nav-scenario" class="nav-item active px-3 py-2 text-sm font-medium text-slate-500 hover:text-slate-900 transition">1. Scenario</button>
+                    <button onclick="switchTab('theory')" id="nav-theory" class="nav-item px-3 py-2 text-sm font-medium text-slate-500 hover:text-slate-900 transition">2. Theory</button>
+                    <button onclick="switchTab('theorems')" id="nav-theorems" class="nav-item px-3 py-2 text-sm font-medium text-slate-500 hover:text-slate-900 transition">3. Theorems & Proofs</button>
+                    <button onclick="switchTab('simulation')" id="nav-simulation" class="nav-item px-3 py-2 text-sm font-medium text-slate-500 hover:text-slate-900 transition">4. Simulation</button>
+                    <button onclick="switchTab('reflection')" id="nav-reflection" class="nav-item px-3 py-2 text-sm font-medium text-slate-500 hover:text-slate-900 transition">5. Reflection</button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        
+        <!-- SECTION 1: SCENARIO -->
+        <div id="view-scenario" class="space-y-8">
+            <div class="section-card p-8 bg-gradient-to-r from-slate-50 to-white">
+                <h2 class="text-3xl font-bold text-slate-900 mb-4 serif">1. Introduction & Motivation: The Logistics Dilemma</h2>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                    <div>
+                        <p class="text-slate-700 leading-relaxed mb-6 text-lg">
+                            In real-world economic activities, coalition structures are often dynamic.
+                            <br>Consider a set of stores \( N \), currently organized into a partition \( P \) based on "Brand".
+                            <br>However, if stores located in the same city (regardless of brand) unite to form a new collection \( C \), they might lower costs through shared local transport, achieving higher utility than they obtain in \( P \).
+                        </p>
+                        <div class="p-4 bg-sky-50 border border-sky-100 rounded-lg">
+                            <h4 class="font-bold text-sky-900 mb-2">Interactive Task</h4>
+                            <p class="text-sm text-sky-800">
+                                The map below shows 6 stores. Click the buttons to switch between two different organizational structures and observe the changes in <strong>Social Welfare</strong>.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex flex-col justify-center space-y-4">
+                        <button onclick="setLogisticsMode('brand')" id="btn-brand" class="w-full p-4 border-2 rounded-xl transition text-left group">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-lg group-hover:text-slate-900">Status Quo \( P \) (By Brand)</span>
+                            </div>
+                            <p class="text-sm text-slate-500 mt-1">Cooperation within brands, but high cross-city transport costs.</p>
+                        </button>
+                        <button onclick="setLogisticsMode('city')" id="btn-city" class="w-full p-4 border-2 rounded-xl transition text-left group">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-lg group-hover:text-emerald-900">Reorganization \( C \) (By City)</span>
+                            </div>
+                            <p class="text-sm text-slate-500 mt-1">Breaking brand barriers to leverage geographic advantages, yielding higher value.</p>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="section-card p-4">
+                    <div class="chart-container">
+                        <canvas id="logisticsCanvas"></canvas>
+                    </div>
+                </div>
+                <div class="section-card p-8 flex flex-col justify-center bg-slate-50 border-slate-200">
+                    <h3 class="text-xl font-bold text-slate-900 mb-6 serif pb-2 border-b border-slate-200">Numerical Analysis</h3>
+                    <div class="space-y-6 font-mono">
+                        <div>
+                            <span class="text-sm text-slate-500 uppercase tracking-wide">Current Structure</span>
+                            <div id="logistics-mode-label" class="text-2xl font-bold text-slate-800 mt-1">Status Quo P</div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-6">
+                            <div class="bg-white p-4 rounded border border-slate-200">
+                                <span class="block text-xs text-slate-400 mb-1">Total Cost (Distance)</span>
+                                <span id="logistics-cost" class="text-rose-600 font-bold text-xl">...</span>
+                            </div>
+                            <div class="bg-white p-4 rounded border border-slate-200">
+                                <span class="block text-xs text-slate-400 mb-1">Social Welfare \( sw(\cdot) \)</span>
+                                <span id="logistics-value" class="text-emerald-600 font-bold text-xl">...</span>
+                            </div>
+                        </div>
+                        <div id="logistics-comparison" class="p-4 rounded bg-white border border-slate-200 text-slate-600 text-sm leading-relaxed">
+                            <!-- JS updates this -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 2: THEORY -->
+        <div id="view-theory" class="hidden space-y-8">
+            <div class="section-card p-8">
+                <h2 class="text-2xl font-bold text-slate-900 mb-6 serif">2. Theoretical Framework: Collections & Stability</h2>
+                
+                <!-- Definition of Collection -->
+                <div class="mb-8 p-6 bg-indigo-50 border border-indigo-100 rounded-lg">
+                    <h3 class="font-bold text-indigo-900 text-lg mb-2">Key Definition: Collection</h3>
+                    <p class="text-slate-700 leading-relaxed">
+                        In this context, a <strong>Collection \( C \)</strong> refers to a <strong>family of disjoint coalitions</strong> \( \{C_1, C_2, \dots, C_l\} \), not just a single subset.
+                        <br>This implies that defection can be initiated simultaneously by multiple independent groups.
+                        <br>Social Welfare is defined as the sum of values of all member coalitions: \( sw(C) = \sum_{j=1}^l v(C_j) \).
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg mb-4 border-b pb-2">\( P \)-modified Social Welfare</h3>
+                        <p class="text-sm text-slate-600 mb-4">
+                            To determine if \( C \) has an incentive to defect, we compare the value of "leaving" vs. "staying".
+                        </p>
+                        <div class="formula-box">
+                            \[ sw(C[P]) = \sum_{i=1}^k v(P_i \cap \bigcup C) \]
+                        </div>
+                        <p class="text-xs text-slate-500 mt-2 bg-slate-50 p-2 border border-slate-200 rounded">
+                            <strong>Physical Interpretation:</strong> \( sw(C[P]) \) represents the value retained by members of collection \( C \) <strong>after being acted upon (sliced) by the original partition \( P \)</strong>. Intuitively, this is their "vested interest" in the status quo \( P \).
+                        </p>
+                        
+                        <!-- Interactive Slider for sw(C[P]) -->
+                        <div class="mt-6 p-4 bg-slate-50 rounded border border-slate-200">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Interaction: Adjust Values</label>
+                            <div class="space-y-4">
+                                <div>
+                                    <div class="flex justify-between text-sm mb-1">
+                                        <span>Defection Value \( sw(C) \)</span>
+                                        <span id="val-sw-c" class="font-mono font-bold text-rose-600">60</span>
+                                    </div>
+                                    <input type="range" id="slider-sw-c" class="w-full h-2 bg-rose-200 rounded-lg appearance-none cursor-pointer" min="0" max="100" value="60">
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-sm mb-1">
+                                        <span>Status Quo Value \( sw(C[P]) \)</span>
+                                        <span id="val-sw-p" class="font-mono font-bold text-slate-600">50</span>
+                                    </div>
+                                    <input type="range" id="slider-sw-p" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer" min="0" max="100" value="50">
+                                </div>
+                                <div id="theory-result" class="text-center font-bold text-sm py-2 rounded bg-white border">
+                                    Calculating...
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg mb-4 border-b pb-2">Stability Hierarchy</h3>
+                        <p class="text-sm text-slate-600 mb-4">
+                            We define three types of stability based on the allowed set of defections \( \mathbb{D}(P) \).
+                        </p>
+                        
+                        <div class="space-y-4">
+                            <!-- Dc -->
+                            <div class="p-4 border-l-4 border-rose-500 bg-white shadow-sm">
+                                <div class="flex justify-between items-baseline mb-1">
+                                    <strong class="text-rose-700 text-lg font-mono">\( \mathbb{D}_c \) (Collection)</strong>
+                                    <span class="text-xs bg-rose-100 text-rose-800 px-2 py-1 rounded">Global / Strongest</span>
+                                </div>
+                                <p class="text-sm text-slate-600">
+                                    Allows defection by <strong>any Collection</strong>.
+                                    <br>This is the strongest condition. If \( P \) is \( \mathbb{D}_c \)-stable, no group can profit from reorganizing.
+                                </p>
+                            </div>
+
+                            <!-- Dhp -->
+                            <div class="p-4 border-l-4 border-indigo-500 bg-white shadow-sm ml-4">
+                                <div class="flex justify-between items-baseline mb-1">
+                                    <strong class="text-indigo-700 text-lg font-mono">\( \mathbb{D}_{hp} \) (Homogeneous)</strong>
+                                    <span class="text-xs bg-indigo-100 text-indigo-800 px-2 py-1 rounded">Local / Algorithmic</span>
+                                </div>
+                                <p class="text-sm text-slate-600">
+                                    Allows defection only via <strong>Merging</strong> or <strong>Splitting</strong> existing blocks.
+                                    <br><strong class="text-indigo-600">Intuitive Definition:</strong> Equivalent to allowing moves only to adjacent states reachable by a <strong>single-step (one-step)</strong> operation (one merge or one split) in the state graph.
+                                </p>
+                            </div>
+
+                            <!-- Dp -->
+                            <div class="p-4 border-l-4 border-slate-500 bg-white shadow-sm ml-8">
+                                <div class="flex justify-between items-baseline mb-1">
+                                    <strong class="text-slate-700 text-lg font-mono">\( \mathbb{D}_p \) (Partition)</strong>
+                                    <span class="text-xs bg-slate-100 text-slate-800 px-2 py-1 rounded">Global Max</span>
+                                </div>
+                                <p class="text-sm text-slate-600">
+                                    Allows defection only by <strong>Global Reorganization</strong>. Equivalent to maximizing global \( sw(P) \).
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 3: THEOREMS & PROOF -->
+        <div id="view-theorems" class="hidden space-y-8">
+            <!-- Full Theorem List Section -->
+            <div class="section-card p-8">
+                <h2 class="text-2xl font-bold text-slate-900 mb-6 serif">3. Complete List of Theorems</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    
+                    <!-- Theorem 3.1 -->
+                    <div class="p-5 bg-slate-50 rounded border border-slate-200">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Theorem 3.1</span>
+                        <h3 class="font-bold text-slate-800 mb-2">Characterization of \( \mathbb{D}_c \)-stability</h3>
+                        <p class="text-sm text-slate-600 mb-2">Partition \( P \) is \( \mathbb{D}_c \)-stable iff:</p>
+                        <ul class="text-xs text-slate-700 space-y-2 font-mono bg-white p-3 rounded border border-slate-100">
+                            <li>1. Component Superadditivity: <br>\( \forall A, B \subseteq P_i, A \cap B = \emptyset \implies v(A \cup B) \ge v(A) + v(B) \)</li>
+                            <li>2. External Stability: <br>For any incompatible \( T \): \( \sum_{i} v(P_i \cap T) \ge v(T) \)</li>
+                        </ul>
+                    </div>
+
+                    <!-- Theorem 4.1 -->
+                    <div class="p-5 bg-slate-50 rounded border border-slate-200">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Theorem 4.1</span>
+                        <h3 class="font-bold text-slate-800 mb-2">Characterization of \( \mathbb{D}_p \)-stability</h3>
+                        <p class="text-sm text-slate-600 mb-2">\( P \) is \( \mathbb{D}_p \)-stable iff it maximizes Social Welfare.</p>
+                        <div class="text-xs font-mono bg-white p-3 rounded border border-slate-100 text-center">
+                            \( sw(P) = \max_{Q \in \Pi(N)} sw(Q) \)
+                        </div>
+                    </div>
+
+                    <!-- Theorem 5.1 & 5.2 -->
+                    <div class="p-5 bg-indigo-50 rounded border border-indigo-100">
+                        <span class="text-xs font-bold text-indigo-500 uppercase tracking-wider">Theorems 5.1 & 5.2</span>
+                        <h3 class="font-bold text-indigo-900 mb-2">\( \mathbb{D}_{hp} \) Relations</h3>
+                        <p class="text-sm text-indigo-800 mb-2">
+                            <strong>Relation (5.1):</strong> \( \mathbb{D}_c \text{-stable} \implies \mathbb{D}_{hp} \text{-stable} \)
+                        </p>
+                        <p class="text-sm text-indigo-800 mb-2">
+                            <strong>Characterization (5.2):</strong> \( P \) is \( \mathbb{D}_{hp} \)-stable iff:
+                        </p>
+                        <ul class="text-xs text-indigo-700 space-y-1 font-mono bg-white/50 p-3 rounded">
+                            <li>1. No Split: \( v(P_i) \ge \sum v(T_j) \) for any partition of \( P_i \)</li>
+                            <li>2. No Merge: \( \sum_{i \in I} v(P_i) \ge v(\bigcup_{i \in I} P_i) \)</li>
+                        </ul>
+                    </div>
+
+                    <!-- Theorem 6.2 -->
+                    <div class="p-5 bg-emerald-50 rounded border border-emerald-100">
+                        <span class="text-xs font-bold text-emerald-500 uppercase tracking-wider">Theorem 6.2</span>
+                        <h3 class="font-bold text-emerald-900 mb-2">Convergence</h3>
+                        <p class="text-sm text-emerald-800 leading-relaxed">
+                            For any initial partition, repeatedly applying "Merge" and "Split" rules (in any order) will inevitably terminate at a \( \mathbb{D}_{hp} \)-stable partition.
+                        </p>
+                        <div class="mt-2 text-xs text-emerald-600 italic">
+                            This guarantees the system will not cycle indefinitely and will find a local optimum.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Proof of 7.6 -->
+            <div class="section-card">
+                <div class="bg-slate-50 px-8 py-6 border-b border-slate-200">
+                    <h2 class="text-2xl font-bold text-slate-900 serif">Deep Dive: Proof of Theorem 7.6</h2>
+                    <p class="text-slate-600 mt-2">
+                        Why does <strong>Strict \( \mathbb{D}_c \)-stability</strong> guarantee uniqueness and global convergence?
+                    </p>
+                </div>
+
+                <div class="p-8 grid grid-cols-1 lg:grid-cols-2 gap-10">
+                    
+                    <!-- Proof Column -->
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-4 serif flex items-center gap-2">
+                            <span class="bg-slate-800 text-white text-xs px-2 py-1 rounded">Theorem 7.6</span>
+                            Strictness Implies Uniqueness
+                        </h3>
+                        <p class="text-sm text-slate-600 mb-6 italic">
+                            "If \( P \) is strictly \( \mathbb{D}_c \)-stable, then it is the unique \( \mathbb{D}_{hp} \)-stable partition, and the algorithm must converge to \( P \)."
+                        </p>
+
+                        <div class="space-y-0 relative">
+                            <div class="absolute left-[19px] top-4 bottom-4 w-0.5 bg-slate-200"></div>
+                            
+                            <!-- Step 1 -->
+                            <div class="proof-step" onclick="highlightStep(this, 1)">
+                                <h4 class="font-bold text-slate-800 text-sm">Step 1: Assumption</h4>
+                                <p class="text-sm text-slate-600 mt-1">
+                                    Assume \( P \) is strictly \( \mathbb{D}_c \)-stable.
+                                    <br>Assume there exists another \( \mathbb{D}_{hp} \)-stable partition \( Q \) (\( Q \neq P \)).
+                                </p>
+                            </div>
+
+                            <!-- Step 2 -->
+                            <div class="proof-step" onclick="highlightStep(this, 2)">
+                                <h4 class="font-bold text-slate-800 text-sm">Step 2: Construct Common Refinement \( X \)</h4>
+                                <p class="text-sm text-slate-600 mt-1">
+                                    Let \( X = \{ P_i \cap Q_j \mid P_i \in P, Q_j \in Q \} \).
+                                    <br>\( X \) is a refinement of both \( P \) and \( Q \).
+                                    <br>Note: \( X \) is a Collection of \( N \).
+                                </p>
+                            </div>
+
+                            <!-- Step 3 -->
+                            <div class="proof-step" onclick="highlightStep(this, 3)">
+                                <h4 class="font-bold text-slate-800 text-sm">Step 3: Use \( \mathbb{D}_{hp} \) Stability of \( Q \)</h4>
+                                <p class="text-sm text-slate-600 mt-1">
+                                    \( Q \) must resist splitting. \( X \) can be viewed as splitting each block of \( Q \).
+                                    <br>Therefore: \( sw(Q) \ge sw(X) \).
+                                </p>
+                            </div>
+
+                            <!-- Step 4 -->
+                            <div class="proof-step" onclick="highlightStep(this, 4)">
+                                <h4 class="font-bold text-slate-800 text-sm">Step 4: Use Strict \( \mathbb{D}_c \) Stability of \( P \)</h4>
+                                <p class="text-sm text-slate-600 mt-1">
+                                    \( X \), being a Collection, belongs to \( \mathbb{D}_c(P) \).
+                                    <br>By definition, \( sw(X[P]) > sw(X) \).
+                                    <br>Since \( X \) refines \( P \), \( sw(X[P]) = sw(P) \).
+                                    <br>Therefore: \( sw(P) > sw(X) \).
+                                </p>
+                            </div>
+
+                            <!-- Step 5 -->
+                            <div class="proof-step" onclick="highlightStep(this, 5)">
+                                <h4 class="font-bold text-emerald-800 text-sm">Step 5: Contradiction & Conclusion</h4>
+                                <p class="text-sm text-slate-600 mt-1">
+                                    Through transitive comparison (and Thm 7.5), we can show \( sw(P) \) is the unique strict global maximum.
+                                    <br>Since the algorithm (Merge/Split) always improves social welfare (Thm 6.2), and no other local traps exist (since \( P \) defeats all \( X \)), the algorithm must converge to \( P \).
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Visualization Column -->
+                    <div class="bg-slate-50 p-6 rounded border border-slate-200">
+                        <h3 class="text-lg font-bold text-slate-800 mb-4 text-center">Intuition: Landscape Analogy</h3>
+                        
+                        <!-- Landscape Canvas -->
+                        <div class="landscape-container mb-4" id="landscape-viz">
+                            <!-- Multi Peak -->
+                            <div id="landscape-multi" class="w-full h-full relative">
+                                <!-- Local Trap Peak (Height: 100px, Pos: 20%) - Corrected centering -->
+                                <div class="peak peak-trap" style="border-bottom-width: 100px; left: 20%; transform: translateX(-50%);"></div>
+                                
+                                <!-- Global Optimum Peak (Height: 200px, Pos: 75%) -->
+                                <div class="peak peak-main" style="border-bottom-width: 200px; left: 75%; transform: translateX(-50%);"></div>
+                                
+                                <div class="absolute top-4 left-4 text-xs font-bold text-slate-500 bg-white/80 p-1 rounded z-30">
+                                    Case A: Non-strict / \( \mathbb{D}_{hp} \) only
+                                </div>
+                                <div class="climber" style="left: 20%; bottom: 100px;" id="climber-multi"></div>
+                                <div class="absolute bottom-2 w-full text-center text-xs text-slate-500 z-30">
+                                    Exists local trap. Algorithm stuck.
+                                </div>
+                            </div>
+
+                            <!-- Single Peak -->
+                            <div id="landscape-strict" class="w-full h-full relative" style="display:none;">
+                                <div class="peak peak-main" style="border-bottom-color: #059669; left: 50%; transform: translateX(-50%); border-bottom-width: 220px; border-left-width: 120px; border-right-width: 120px;"></div>
+                                <div class="absolute top-4 left-4 text-xs font-bold text-emerald-700 bg-white/80 p-1 rounded z-30">
+                                    Case B: Strict \( \mathbb{D}_c \) (Thm 7.6)
+                                </div>
+                                <div class="climber" style="left: 50%; bottom: 220px;" id="climber-strict"></div>
+                                <div class="absolute bottom-2 w-full text-center text-xs text-emerald-700 font-bold z-30">
+                                    Single-peaked: Unique solution, must converge.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-center gap-4">
+                            <button onclick="showProof('multi')" class="px-3 py-2 text-xs border rounded hover:bg-slate-100 font-medium">Demo: Multi-peak Trap</button>
+                            <button onclick="showProof('strict')" class="px-3 py-2 text-xs border border-emerald-200 bg-emerald-50 text-emerald-700 rounded hover:bg-emerald-100 font-medium">Demo: Single-peak Convergence</button>
+                        </div>
+                        
+                        <p class="text-xs text-slate-500 mt-4 leading-relaxed">
+                            <strong>Explanation:</strong> 
+                            <br>The evolution algorithm is like a climber who can only see locally and move up.
+                            <br><strong>Left:</strong> With only \( \mathbb{D}_{hp} \) stability, the landscape has multiple peaks. The climber gets stuck on the lower peak (Local Optima).
+                            <br><strong>Right:</strong> Theorem 7.6 proves that if \( P \) is strictly \( \mathbb{D}_c \)-stable, it effectively "flattens" all other hills, making the landscape a perfect single pyramid. No matter where you start, you must reach the top.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 4: ALGORITHM -->
+        <div id="view-simulation" class="hidden space-y-8">
+            <div class="section-card p-8">
+                <h2 class="text-2xl font-bold text-slate-900 mb-6 serif">4. Evolutionary Algorithm</h2>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Controls -->
+                    <div class="lg:col-span-1 space-y-6">
+                        <div class="bg-white p-4 rounded border border-slate-200 shadow-sm">
+                            <h3 class="font-bold text-slate-800 mb-3 text-sm uppercase tracking-wide border-b pb-2">Transformation Rules</h3>
+                            <div class="space-y-4 text-sm">
+                                <div>
+                                    <div class="font-bold text-emerald-700">Merge</div>
+                                    <div class="text-slate-600 text-xs font-mono mt-1">\( v(A \cup B) > v(A) + v(B) \)</div>
+                                </div>
+                                <div>
+                                    <div class="font-bold text-rose-700">Split</div>
+                                    <div class="text-slate-600 text-xs font-mono mt-1">\( v(A) + v(B) > v(A \cup B) \)</div>
+                                    <div class="text-slate-400 text-[10px] mt-1 italic">Note: Checks Binary Partitions</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3">
+                            <button onclick="initSimulation()" class="w-full py-2 px-4 bg-slate-800 hover:bg-slate-700 text-white rounded shadow transition font-medium text-sm">Reset / Init (N=10)</button>
+                            <button onclick="simStep()" class="w-full py-2 px-4 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded shadow-sm transition font-medium text-sm">Step Execution</button>
+                            <button onclick="runAuto()" class="w-full py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded shadow transition font-medium text-sm">Auto Convergence</button>
+                        </div>
+                        
+                        <div class="flex items-center gap-2 mt-4 pt-4 border-t border-slate-100">
+                            <input type="checkbox" id="strict-mode" class="rounded text-emerald-600 focus:ring-emerald-500" checked onchange="toggleStrictMode()">
+                            <label for="strict-mode" class="text-sm text-slate-700 font-medium cursor-pointer">Strict Mode</label>
+                        </div>
+                    </div>
+
+                    <!-- Visuals -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <div class="chart-container bg-slate-900 rounded-lg shadow-inner border border-slate-800 overflow-hidden">
+                            <canvas id="simCanvas"></canvas>
+                        </div>
+                        <div class="bg-white p-4 rounded border border-slate-200 h-40">
+                            <canvas id="convergenceChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 5: REFLECTION -->
+        <div id="view-reflection" class="hidden space-y-8">
+            <div class="section-card p-8 bg-amber-50 border-amber-200">
+                <h2 class="text-2xl font-bold text-amber-900 mb-6 serif border-b border-amber-200 pb-2">5. Reflection & Outlook</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 text-sm text-amber-900">
+                    <div class="space-y-4">
+                        <div>
+                            <strong class="block text-amber-800 text-lg mb-2 serif">On Defection Functions & Local Stability</strong>
+                            <p class="leading-relaxed bg-white/50 p-4 rounded border border-amber-100">
+                                The concept of a <strong>Defection Function</strong> introduced in this paper is highly insightful. It characterizes the destabilization of an existing Partition by defining a set of "reachable Collections."
+                                <br><br>
+                                The finding that the <strong>Split & Merge</strong> algorithm eventually converges to multiple "local stability points" (\( D_{hp} \)) aligns closely with the dynamic system characteristics we are currently observing. I believe we can borrow this concept to define a form of "local stability" for our project—for example, defining a state as stable if it is the best possible outcome within \( k \) steps.
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <strong class="block text-amber-800 text-lg mb-2 serif">On Potential Functions & Complex Dynamics</strong>
+                            <div class="leading-relaxed bg-white/50 p-4 rounded border border-amber-100 space-y-4">
+                                <p>
+                                    It is worth noting that the convergence of dynamic systems often relies on the monotonicity of a <strong>Potential Function</strong>. This paper employs a very typical potential function: the <strong>sum of Social Welfare</strong>. While the paper proves that the algorithm inevitably converges to the global optimum when a <strong>strict</strong> \( D_c \)-stable partition exists, it must be pointed out that the existence conditions for strict \( D_c \)-stability are very harsh.
+                                </p>
+                                <p>
+                                    The analysis in this paper is straightforward largely because it relies on a single, obvious potential function (global sum of values). In contrast, our research scenario is more challenging because we need to trade off between <strong>Fairness</strong> and the <strong>Global Sum</strong>. Since we cannot simply apply a single potential function, I am currently exploring more comprehensive methods to analyze this more complex <strong>Split & Merge</strong> dynamic process.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // --- GLOBAL STATE ---
+        const state = {
+            activeTab: 'scenario',
+            logistics: { mode: 'brand' },
+            sim: { 
+                nodes: [], 
+                groups: [], 
+                stepCount: 0, 
+                historySW: [],
+                autoInterval: null,
+                isStrict: true
+            }
+        };
+
+        // --- MATH RENDER ---
+        function initMathRender() { renderMath(); }
+        function renderMath() {
+            if (window.renderMathInElement) {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        {left: '$$', right: '$$', display: true},
+                        {left: '\\[', right: '\\]', display: true},
+                        {left: '\\(', right: '\\)', display: false}
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+
+        // --- NAVIGATION ---
+        function switchTab(tabId) {
+            state.activeTab = tabId;
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.classList.remove('active', 'border-b-2', 'border-slate-900');
+                el.classList.add('text-slate-500');
+            });
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            activeBtn.classList.add('active');
+            activeBtn.classList.remove('text-slate-500');
+
+            ['scenario', 'theory', 'theorems', 'simulation', 'reflection'].forEach(id => {
+                document.getElementById(`view-${id}`).classList.add('hidden');
+            });
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+
+            requestAnimationFrame(() => {
+                if(tabId === 'scenario') renderLogistics();
+                if(tabId === 'simulation') {
+                    if (state.sim.nodes.length === 0) initSimulation();
+                    renderSimulation();
+                }
+                renderMath();
+            });
+        }
+
+        // --- SCENARIO LOGIC ---
+        const storeData = [
+            { id: 1, x: 20, y: 20, brand: 0, city: 0 },
+            { id: 2, x: 30, y: 30, brand: 1, city: 0 },
+            { id: 3, x: 25, y: 25, brand: 2, city: 0 },
+            { id: 4, x: 70, y: 70, brand: 0, city: 1 },
+            { id: 5, x: 80, y: 80, brand: 1, city: 1 },
+            { id: 6, x: 75, y: 75, brand: 2, city: 1 }
+        ];
+
+        function setLogisticsMode(mode) {
+            state.logistics.mode = mode;
+            
+            const isBrand = mode === 'brand';
+            // Update button styles
+            document.getElementById('btn-brand').className = `w-full p-4 border-2 rounded-xl transition text-left group ${isBrand ? 'border-slate-800 bg-slate-50' : 'border-slate-200 hover:border-slate-300'}`;
+            document.getElementById('btn-city').className = `w-full p-4 border-2 rounded-xl transition text-left group ${!isBrand ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 hover:border-slate-300'}`;
+
+            const label = document.getElementById('logistics-mode-label');
+            const comp = document.getElementById('logistics-comparison');
+            
+            if(isBrand) {
+                label.innerText = "Status Quo P (By Brand)";
+                comp.innerHTML = "In this structure, stores cooperate within brands, but geographic distance drives up costs.";
+            } else {
+                label.innerText = "Reorg C (By City)";
+                comp.innerHTML = "Since \\( sw(C) > sw(C[P]) \\), this represents a profitable defection.<br>Conclusion: \\( P \\) is unstable.";
+            }
+            renderLogistics();
+            renderMath();
+        }
+
+        function getMSTCost(nodes) {
+            if (nodes.length <= 1) return 0;
+            let cost = 0;
+            let visited = new Set([0]);
+            let edges = [];
+            while(visited.size < nodes.length) {
+                let minEdge = Infinity, u = -1, v = -1;
+                nodes.forEach((nodeA, i) => {
+                    if(visited.has(i)) {
+                        nodes.forEach((nodeB, j) => {
+                            if(!visited.has(j)) {
+                                const d = Math.sqrt(Math.pow(nodeA.x - nodeB.x, 2) + Math.pow(nodeA.y - nodeB.y, 2));
+                                if(d < minEdge) { minEdge = d; u = i; v = j; }
+                            }
+                        });
+                    }
+                });
+                if(v !== -1) { visited.add(v); cost += minEdge; edges.push({u, v}); } 
+                else break;
+            }
+            return { cost, edges };
+        }
+
+        function renderLogistics() {
+            const canvas = document.getElementById('logisticsCanvas');
+            const container = canvas.parentElement;
+            const ctx = canvas.getContext('2d');
+            const dpr = window.devicePixelRatio || 1;
+            const width = container.clientWidth || 300;
+            const height = container.clientHeight || 300;
+
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            canvas.style.width = width + 'px';
+            canvas.style.height = height + 'px';
+            ctx.scale(dpr, dpr);
+            ctx.clearRect(0, 0, width, height);
+
+            let groups = {};
+            let totalDistance = 0;
+            const baseValue = 3000;
+
+            if (state.logistics.mode === 'brand') {
+                storeData.forEach(s => { if(!groups[s.brand]) groups[s.brand] = []; groups[s.brand].push(s); });
+            } else {
+                storeData.forEach(s => { if(!groups[s.city]) groups[s.city] = []; groups[s.city].push(s); });
+            }
+
+            Object.values(groups).forEach(group => {
+                if (group.length > 1) {
+                    const mst = getMSTCost(group);
+                    totalDistance += mst.cost;
+                    ctx.beginPath();
+                    mst.edges.forEach(e => {
+                        const p1 = group[e.u]; const p2 = group[e.v];
+                        ctx.moveTo(p1.x / 100 * width, p1.y / 100 * height);
+                        ctx.lineTo(p2.x / 100 * width, p2.y / 100 * height);
+                    });
+                    ctx.strokeStyle = state.logistics.mode === 'brand' ? '#94A3B8' : '#10B981';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+            });
+
+            storeData.forEach(s => {
+                const cx = s.x / 100 * width;
+                const cy = s.y / 100 * height;
+                ctx.beginPath();
+                ctx.arc(cx, cy, 6, 0, 2 * Math.PI);
+                if (state.logistics.mode === 'brand') {
+                    ctx.fillStyle = ['#EF4444', '#3B82F6', '#22C55E'][s.brand];
+                } else {
+                    ctx.fillStyle = ['#F59E0B', '#8B5CF6'][s.city];
+                }
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.stroke();
+            });
+
+            const cost = Math.round(totalDistance);
+            const value = baseValue - cost * 5;
+            document.getElementById('logistics-cost').innerText = cost;
+            document.getElementById('logistics-value').innerText = value;
+        }
+
+        // --- THEORY SLIDER LOGIC ---
+        function updateTheoryCalc() {
+            const swC = parseInt(document.getElementById('slider-sw-c').value);
+            const swP = parseInt(document.getElementById('slider-sw-p').value);
+            
+            document.getElementById('val-sw-c').innerText = swC;
+            document.getElementById('val-sw-p').innerText = swP;
+            
+            const resBox = document.getElementById('theory-result');
+            if (swP >= swC) {
+                resBox.innerText = "Result: Stable";
+                resBox.className = "text-center font-bold text-sm py-2 rounded bg-indigo-100 text-indigo-800 mt-2 transition";
+            } else {
+                resBox.innerText = "Result: Unstable";
+                resBox.className = "text-center font-bold text-sm py-2 rounded bg-rose-100 text-rose-800 mt-2 transition";
+            }
+        }
+        document.getElementById('slider-sw-c').addEventListener('input', updateTheoryCalc);
+        document.getElementById('slider-sw-p').addEventListener('input', updateTheoryCalc);
+
+
+        // --- SIMULATION LOGIC ---
+        function toggleStrictMode() {
+            state.sim.isStrict = document.getElementById('strict-mode').checked;
+        }
+
+        function initSimulation() {
+            if(state.sim.autoInterval) clearInterval(state.sim.autoInterval);
+            state.sim.nodes = [];
+            state.sim.groups = [];
+            state.sim.stepCount = 0;
+            state.sim.historySW = [];
+            
+            // Create 10 nodes
+            for(let i=0; i<10; i++) {
+                state.sim.nodes.push({
+                    id: i,
+                    x: Math.random() * 80 + 10,
+                    y: Math.random() * 80 + 10,
+                    val: Math.floor(Math.random() * 5) + 5
+                });
+                state.sim.groups.push([i]);
+            }
+            updateSimCharts();
+            renderSimulation();
+        }
+
+        function getGroupValue(groupIndices) {
+            let baseSum = 0;
+            const nodes = groupIndices.map(i => state.sim.nodes[i]);
+            nodes.forEach(n => baseSum += n.val);
+            if (nodes.length <= 1) return baseSum;
+            
+            let distSum = 0;
+            let count = 0;
+            for(let i=0; i<nodes.length; i++) {
+                for(let j=i+1; j<nodes.length; j++) {
+                    const d = Math.sqrt(Math.pow(nodes[i].x - nodes[j].x, 2) + Math.pow(nodes[i].y - nodes[j].y, 2));
+                    distSum += d;
+                    count++;
+                }
+            }
+            const avgDist = distSum / count;
+            const threshold = 35;
+            const synergy = (threshold - avgDist) * nodes.length * 2.0; 
+            return Math.floor(baseSum + synergy);
+        }
+
+        // Check Binary Split (Strict >)
+        function checkSplit(groupIndices) {
+            const currentVal = getGroupValue(groupIndices);
+            const n = groupIndices.length;
+            const limit = 1 << (n - 1); 
+            for(let i = 1; i < limit; i++) {
+                let partA = [];
+                let partB = [];
+                for(let bit = 0; bit < n; bit++) {
+                    if ((i >> bit) & 1) partA.push(groupIndices[bit]);
+                    else partB.push(groupIndices[bit]);
+                }
+                const vA = getGroupValue(partA);
+                const vB = getGroupValue(partB);
+                
+                const condition = state.sim.isStrict ? (vA + vB > currentVal) : (vA + vB >= currentVal);
+                if (condition && (state.sim.isStrict || vA + vB > currentVal - 2)) { 
+                     return { type: 'split', parts: [partA, partB] };
+                }
+            }
+            return null;
+        }
+
+        // Check Merge (Strict >)
+        function checkMerge() {
+            for(let i=0; i<state.sim.groups.length; i++) {
+                for(let j=i+1; j<state.sim.groups.length; j++) {
+                    const g1 = state.sim.groups[i];
+                    const g2 = state.sim.groups[j];
+                    const v1 = getGroupValue(g1);
+                    const v2 = getGroupValue(g2);
+                    const union = [...g1, ...g2];
+                    const vUnion = getGroupValue(union);
+                    
+                    const condition = state.sim.isStrict ? (vUnion > v1 + v2) : (vUnion >= v1 + v2);
+                    if (condition && (state.sim.isStrict || vUnion > v1 + v2 - 2)) {
+                        return { type: 'merge', indices: [i, j], union: union };
+                    }
+                }
+            }
+            return null;
+        }
+
+        function simStep() {
+            let changed = false;
+            // Prefer merge to show growth
+            const mergeOp = checkMerge();
+            if (mergeOp) {
+                state.sim.groups.splice(mergeOp.indices[1], 1);
+                state.sim.groups.splice(mergeOp.indices[0], 1);
+                state.sim.groups.push(mergeOp.union);
+                changed = true;
+            } else {
+                for(let i=0; i<state.sim.groups.length; i++) {
+                    const g = state.sim.groups[i];
+                    if(g.length < 2) continue;
+                    const splitOp = checkSplit(g);
+                    if (splitOp) {
+                        state.sim.groups.splice(i, 1);
+                        state.sim.groups.push(splitOp.parts[0]);
+                        state.sim.groups.push(splitOp.parts[1]);
+                        changed = true;
+                        break;
+                    }
+                }
+            }
+
+            if(changed) {
+                state.sim.stepCount++;
+                updateSimCharts();
+                renderSimulation();
+            } else {
+                if(state.sim.autoInterval) clearInterval(state.sim.autoInterval);
+            }
+            return changed;
+        }
+
+        function runAuto() {
+            if(state.sim.autoInterval) clearInterval(state.sim.autoInterval);
+            state.sim.autoInterval = setInterval(() => {
+                const changed = simStep();
+                if(!changed) clearInterval(state.sim.autoInterval);
+            }, 500);
+        }
+
+        // --- CHARTS ---
+        let swChart = null;
+        function updateSimCharts() {
+            let totalSw = state.sim.groups.reduce((sum, g) => sum + getGroupValue(g), 0);
+            state.sim.historySW.push({x: state.sim.stepCount, y: totalSw});
+
+            const ctx = document.getElementById('convergenceChart').getContext('2d');
+            if(!swChart) {
+                swChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        datasets: [{
+                            label: 'Social Welfare sw(P)',
+                            data: state.sim.historySW,
+                            borderColor: '#10B981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false }, tooltip: { enabled: true } },
+                        scales: {
+                            x: { title: {display: true, text: 'Steps'} },
+                            y: { title: {display: true, text: 'Welfare'} }
+                        }
+                    }
+                });
+            } else {
+                swChart.data.datasets[0].data = state.sim.historySW;
+                swChart.update();
+            }
+        }
+
+        function renderSimulation() {
+            const canvas = document.getElementById('simCanvas');
+            const container = canvas.parentElement;
+            const ctx = canvas.getContext('2d');
+            const dpr = window.devicePixelRatio || 1;
+            const width = container.clientWidth || 300;
+            const height = container.clientHeight || 300;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            canvas.style.width = width + 'px';
+            canvas.style.height = height + 'px';
+            ctx.scale(dpr, dpr);
+            ctx.fillStyle = '#0F172A';
+            ctx.fillRect(0, 0, width, height);
+
+            state.sim.groups.forEach((g, idx) => {
+                const hue = (idx * 137.5) % 360; 
+                ctx.strokeStyle = `hsla(${hue}, 70%, 60%, 0.5)`;
+                ctx.fillStyle = `hsla(${hue}, 70%, 60%, 0.1)`;
+                if (g.length > 1) {
+                    ctx.beginPath();
+                    const gNodes = g.map(i => state.sim.nodes[i]);
+                    for(let i=0; i<gNodes.length; i++) {
+                        for(let j=i+1; j<gNodes.length; j++) {
+                             ctx.moveTo(gNodes[i].x/100*width, gNodes[i].y/100*height);
+                             ctx.lineTo(gNodes[j].x/100*width, gNodes[j].y/100*height);
+                        }
+                    }
+                    ctx.stroke();
+                }
+                g.forEach(i => {
+                    const n = state.sim.nodes[i];
+                    ctx.beginPath();
+                    ctx.arc(n.x/100*width, n.y/100*height, 5, 0, Math.PI*2);
+                    ctx.fillStyle = `hsl(${hue}, 70%, 50%)`;
+                    ctx.fill();
+                    ctx.strokeStyle = '#fff';
+                    ctx.stroke();
+                });
+            });
+        }
+
+        function highlightStep(el, stepIdx) {
+            document.querySelectorAll('.proof-step').forEach(s => s.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        function showProof(type) {
+            const multi = document.getElementById('landscape-multi');
+            const strict = document.getElementById('landscape-strict');
+            const climberM = document.getElementById('climber-multi');
+            const climberS = document.getElementById('climber-strict');
+            
+            if (type === 'multi') {
+                multi.style.display = 'block';
+                strict.style.display = 'none';
+                climberM.style.left = '10%'; climberM.style.bottom = '10px';
+                // Climber climbs the "Trap" peak at 20%
+                setTimeout(() => { climberM.style.left = '20%'; climberM.style.bottom = '100px'; }, 100);
+            } else {
+                multi.style.display = 'none';
+                strict.style.display = 'block';
+                climberS.style.left = '10%'; climberS.style.bottom = '10px';
+                setTimeout(() => { climberS.style.left = '50%'; climberS.style.bottom = '220px'; }, 100);
+            }
+        }
+
+        // Init
+        window.onload = function() {
+            setLogisticsMode('brand');
+            initMathRender();
+            renderMath();
+            updateTheoryCalc();
+            showProof('multi');
+        };
+        window.addEventListener('resize', () => {
+            requestAnimationFrame(() => {
+                if(state.activeTab === 'scenario') renderLogistics();
+                if(state.activeTab === 'simulation') renderSimulation();
+            });
+        });
+
+    </script>
+</body>
+</html>
